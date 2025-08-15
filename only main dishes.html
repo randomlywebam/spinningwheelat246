@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Thai Spin Wheel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #fffdf6;
+      color: #333;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h1 {
+      font-family: 'Pacifico', cursive;
+      font-size: 2.5em;
+      color: #2ecc71; /* eco-green */
+      margin-bottom: 20px;
+    }
+
+    #canvas-container {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 10px; /* spacing below wheel */
+    }
+
+    canvas {
+      border: 10px solid #e67e22;
+      border-radius: 50%;
+      background-color: #fff;
+      display: block;
+    }
+
+    /* Pointer now just overlaps wheel edge */
+    #pointer {
+      position: absolute;
+      top: -20px; /* closer to the wheel */
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 20px solid transparent;
+      border-right: 20px solid transparent;
+      border-top: 30px solid #d35400; /* downward pointing */
+      z-index: 10;
+      /* slight tip overlap */
+      margin-bottom: -10px;
+    }
+
+    button {
+      background-color: #e67e22;
+      color: white;
+      padding: 12px 25px;
+      font-size: 1.2em;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      margin: 0 auto; /* center horizontally */
+      display: block; /* so it doesn't sit inline */
+    }
+
+    button:hover {
+      background-color: #d35400;
+    }
+
+    #result {
+      margin-top: 30px;
+      font-size: 1.4em;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>246 Thai Grab & Go Spinning Wheel Menu</h1>
+
+  <div id="canvas-container">
+    <div id="pointer"></div>
+    <canvas id="wheel" width="500" height="500"></canvas>
+  </div>
+
+  <button onclick="spin()">🔁 Spin Again!</button>
+
+  <div id="result"></div>
+
+  <audio id="ding" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg" preload="auto"></audio>
+
+  <script>
+    const segments = [
+      // 🌶️ E‑San Food
+      "Gai‑Yang", "Som‑Tum Thai", "Som‑Tum Lao", "Larb Gai", "Nam Tok Nua",
+
+      // 🍜 Noodles & Fried Rice
+      "Pad Thai", "Pad Kee Mao", "Pad See Ew", "Thai Fried Rice",
+      "Ka‑Prow Fried Rice", "Boat Noodles Soup", "Pad Woon‑Sen", "Kua Gai",
+
+      // 🍛 Entrées
+      "Pad Ka Prow", "Pad Pak", "Nua Sawan with Sticky Rice", "Broccoli Stir-Fry",
+      "Pad Gra‑Tiam", "Cashew Stir-Fry", "Beef Oyster Sauce",
+
+      // 🍲 Curries & Soups
+      "Yellow Curry", "Green Curry", "Massaman Curry", "Panang Curry",
+      "Tom‑Yum Soup", "Tom‑Kha Soup"
+    ];
+
+    const colors = ["#f9c74f", "#90be6d", "#f9844a", "#43aa8b"];
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const size = canvas.width;
+    const center = size / 2;
+    const radius = center - 10;
+    let currentAngle = 0;
+    let spinning = false;
+
+    function drawWheel() {
+      const anglePerSlice = (2 * Math.PI) / segments.length;
+      ctx.clearRect(0, 0, size, size);
+
+      for (let i = 0; i < segments.length; i++) {
+        const startAngle = currentAngle + i * anglePerSlice;
+        const endAngle = startAngle + anglePerSlice;
+
+        // Slice background
+        ctx.beginPath();
+        ctx.moveTo(center, center);
+        ctx.arc(center, center, radius, startAngle, endAngle);
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        ctx.stroke();
+
+        // Text
+        ctx.save();
+        ctx.translate(center, center);
+        ctx.rotate(startAngle + anglePerSlice / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#333";
+        ctx.font = "11px Arial";
+        ctx.fillText(segments[i], radius - 10, 5);
+        ctx.restore();
+      }
+    }
+
+    function spin() {
+      if (spinning) return;
+      spinning = true;
+      document.getElementById("result").textContent = "";
+
+      const anglePerSlice = (2 * Math.PI) / segments.length;
+      const selectedIndex = Math.floor(Math.random() * segments.length);
+
+      // Aim for center of the selected segment aligned with top (12 o'clock)
+      const segmentCenterAngle = (3 * Math.PI / 2) - (selectedIndex * anglePerSlice) - (anglePerSlice / 2);
+      const spins = 10; // full rotations
+      const totalRotation = (spins * 2 * Math.PI) + segmentCenterAngle;
+      const duration = 4000;
+      const start = performance.now();
+
+      function animate(time) {
+        const elapsed = time - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const easing = 1 - Math.pow(1 - progress, 4); // easeOut
+        currentAngle = totalRotation * easing;
+        drawWheel();
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          finishSpin(selectedIndex);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function finishSpin(index) {
+      const selected = segments[index];
+      document.getElementById("result").innerHTML = `🎉 You got: <strong>${selected}</strong>`;
+      document.getElementById("ding").play();
+      spinning = false;
+    }
+
+    drawWheel();
+  </script>
+</body>
+</html>
